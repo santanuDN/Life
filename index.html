@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Where We Met — An Alternate Animated Universe</title>
+  <style>
+    :root{--bg1:#041027;--bg2:#0b1630;--accent:#ffd6ea;--accent2:#8bd3ff;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;color:#fff;background:linear-gradient(180deg,var(--bg1),var(--bg2));overflow:hidden}
+
+    /* Canvas fills */
+    canvas#stars{position:fixed;inset:0;z-index:0}
+    .layer{position:fixed;inset:0;pointer-events:none}
+
+    /* main container */
+    .wrap{position:relative;z-index:3;height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+
+    /* scene stage */
+    .stage{width:min(1100px,96vw);height:min(640px,86vh);border-radius:18px;overflow:hidden;position:relative;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));box-shadow:0 20px 60px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03);display:flex}
+
+    /* left animated view */
+    .view{flex:1;position:relative;overflow:hidden}
+
+    /* right controls */
+    .panel{width:360px;padding:22px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 12px;color:rgba(255,255,255,0.7)}
+    .controls{display:flex;gap:8px}
+    .btn{padding:10px 12px;border-radius:12px;background:transparent;border:1px solid rgba(255,255,255,0.06);cursor:pointer;color:inherit}
+
+    /* WORLD ELEMENTS */
+    .sky{position:absolute;inset:0;background:radial-gradient(1200px 600px at 10% 20%, rgba(139,211,255,0.06), transparent 10%), radial-gradient(800px 400px at 90% 80%, rgba(255,122,217,0.04), transparent 8%)}
+
+    .nebula{position:absolute;left:-12%;top:-20%;width:140%;height:140%;filter:blur(40px);opacity:0.9;mix-blend-mode:screen}
+
+    /* floating islands */
+    .island{position:absolute;left:8%;bottom:6%;width:300px;height:180px;transform-origin:center;animation:float 6s ease-in-out infinite}
+    .island .ground{position:absolute;bottom:0;left:0;right:0;height:76px;border-radius:40px 40px 16px 16px;background:linear-gradient(180deg,#27526f,#132534);box-shadow:0 20px 40px rgba(2,6,12,0.45)}
+    .island .foliage{position:absolute;bottom:88px;left:140px;width:110px;height:64px;border-radius:60px;background:radial-gradient(circle at 30% 30%,var(--accent),#ff9de3)}
+    .island.small{right:8%;left:auto;bottom:18%;width:220px;height:130px;animation-duration:7s}
+
+    @keyframes float{0%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-14px) rotate(1deg)}100%{transform:translateY(0) rotate(-1deg)}}
+
+    /* silhouettes that approach */
+    .silhouettes{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);display:flex;gap:28px;align-items:flex-end;z-index:4}
+    .person{width:64px;height:120px;background:linear-gradient(180deg,#2b1e3b,#1a1324);border-radius:48px 48px 20px 20px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;opacity:0.95;filter:drop-shadow(0 8px 18px rgba(0,0,0,0.6))}
+    .person .glow{position:absolute;width:10px;height:10px;border-radius:50%;box-shadow:0 0 18px 6px rgba(255,255,255,0.06)}
+
+    /* approach animation (paused until begin) */
+    .approach .leftPers{animation:approachLeft 6s cubic-bezier(.2,.9,.18,1) forwards}
+    .approach .rightPers{animation:approachRight 6s cubic-bezier(.2,.9,.18,1) forwards}
+    @keyframes approachLeft{0%{transform:translateX(-60px) scale(0.9) translateY(0)}70%{transform:translateX(-12px) scale(1.02) translateY(-6px)}100%{transform:translateX(0) scale(1) translateY:-8px}}
+    @keyframes approachRight{0%{transform:translateX(60px) scale(0.92) translateY(0)}70%{transform:translateX(12px) scale(1.02) translateY(-6px)}100%{transform:translateX(0) scale(1) translateY:-8px}}
+
+    /* portal transition */
+    .portal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.0001);width:1600px;height:1600px;border-radius:50%;background:radial-gradient(circle at 40% 35%, rgba(255,255,255,0.06), rgba(139,211,255,0.02) 20%, transparent 40%);z-index:5;pointer-events:none;transition:transform 1s cubic-bezier(.2,.9,.18,1),opacity 0.9s}
+    .portal.open{transform:translate(-50%,-50%) scale(0.08);opacity:1}
+
+    /* floating letters (particles) */
+    .letters{position:absolute;inset:0;pointer-events:none}
+    .letter{position:absolute;font-weight:700;font-size:18px;opacity:0;transform-origin:center}
+
+    /* typed card */
+    .typedCard{position:absolute;left:6%;top:8%;width:48%;padding:16px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);backdrop-filter:blur(6px);z-index:6}
+    .typed{color:var(--accent);font-weight:600}
+
+    footer{position:fixed;left:16px;bottom:16px;color:rgba(255,255,255,0.28);font-size:13px}
+
+    /* small screens */
+    @media(max-width:880px){.stage{flex-direction:column;height:86vh}.panel{width:100%;order:2}.typedCard{left:6%;width:88%}}
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+  <div class="layer nebula">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="none" width="100%" height="100%">
+      <defs>
+        <radialGradient id="g1"><stop offset="0%" stop-color="#ffd6ea" stop-opacity="0.18"/><stop offset="60%" stop-color="#8bd3ff" stop-opacity="0.06"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="0" y="0" width="100%" height="100%" fill="url(#g1)"/>
+    </svg>
+  </div>
+
+  <div class="wrap">
+    <div class="stage" role="application" aria-label="Alternate universe scene">
+      <div class="view" id="view">
+        <div class="sky"></div>
+
+        <div class="island" id="island1">
+          <div class="foliage"></div>
+          <div class="ground"></div>
+        </div>
+        <div class="island small" id="island2">
+          <div class="foliage"></div>
+          <div class="ground" style="height:62px"></div>
+        </div>
+
+        <div class="silhouettes" id="silhouettes">
+          <div class="person leftPers" style="--i:0"><div class="glow"></div></div>
+          <div class="person rightPers" style="--i:1;width:72px;height:132px;border-radius:48px 48px 20px 20px"></div>
+        </div>
+
+        <div class="typedCard" id="typedCard" aria-hidden="true">
+          <div style="font-size:13px;color:rgba(255,255,255,0.65)">Alternate thread</div>
+          <div class="typed" id="typed">Tap Begin to fold the sky and step in...</div>
+        </div>
+
+        <div class="portal" id="portal" aria-hidden="true"></div>
+
+        <div class="letters" id="letters"></div>
+
+      </div>
+
+      <div class="panel" id="panel">
+        <h1>Alternate Universe — Animated</h1>
+        <p class="lead">This is a cinematic pocket-world. Click Begin to open the portal — islands float, silhouettes approach, and letters of memory drift by.</p>
+        <div class="controls">
+          <button class="btn" id="begin">Begin</button>
+          <button class="btn" id="reveal">Surprise line</button>
+          <button class="btn" id="reset">Reset</button>
+        </div>
+
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between">
+          <small>Ambient tone</small>
+          <button class="btn" id="play">Play</button>
+        </div>
+
+        <div style="margin-top:8px">
+          <small>Scene tweaks</small>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="slow">Slow Motion</button>
+            <button class="btn" id="fast">Normal</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <footer>— alternate timeline • animated pocket</footer>
+
+  <script>
+    // ---------- stars particle system ----------
+    const canvas = document.getElementById('stars'); const ctx = canvas.getContext('2d'); let W, H, stars=[];
+    function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight;initStars()} window.addEventListener('resize',resize);
+    function initStars(){stars=[];const count = Math.floor((W*H)/30000); for(let i=0;i<count;i++){stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+0.2,spd:0.02+Math.random()*0.6,alpha:0.3+Math.random()*0.7})}}
+    function draw(){ctx.clearRect(0,0,W,H);for(const s of stars){ctx.beginPath();ctx.globalAlpha=s.alpha;ctx.fillStyle='white';ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill(); s.y -= s.spd; if(s.y<0) s.y=H + Math.random()*40} requestAnimationFrame(draw)}
+    resize(); requestAnimationFrame(draw);
+
+    // ---------- letters (drifting memory words) ----------
+    const letters = document.getElementById('letters');
+    const WORDS = ['tram','lighthouse','coffee','paper boat','pocket','constellation','rain','promise'];
+    function spawnLetter(){const el = document.createElement('div'); el.className='letter'; const w = WORDS[Math.floor(Math.random()*WORDS.length)]; el.textContent = w; const left = 10 + Math.random()*80; el.style.left = left + '%'; el.style.top = (30 + Math.random()*60) + '%'; el.style.opacity=0; el.style.fontSize = (12+Math.random()*18)+'px'; letters.appendChild(el);
+      el.animate([{opacity:0,transform:'translateY(8px) scale(0.9)'},{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(-80px) scale(1.1)'}],{duration:4200 + Math.random()*1600}).onfinish = ()=> el.remove(); }
+    let letterTimer = setInterval(spawnLetter,900);
+
+    // ---------- interaction & story typing ----------
+    const begin = document.getElementById('begin'); const reveal = document.getElementById('reveal'); const reset = document.getElementById('reset');
+    const typed = document.getElementById('typed'); const portal = document.getElementById('portal'); const silhouettes = document.getElementById('silhouettes'); const view = document.getElementById('view'); const typedCard = document.getElementById('typedCard');
+
+    const story = [
+      "You stepped off a tram that smelled of rain and caramel. The map in your pocket had a folded corner that pointed to me.",
+      "We traded small truths like coins — kept the bright ones in our pockets. Night smelled of jasmine and the promise of more time.",
+      "Later, the lighthouse hummed our nonsense. We improvised a dance that looped until the moon applauded with light.",
+      "In that world, mornings rewound themselves quietly so we could taste the coffee twice and still be on time for forever."
+    ];
+
+    // typing helper
+    function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+    async function typeLines(lines){typed.textContent=''; typedCard.setAttribute('aria-hidden','false'); for(const line of lines){await typeLine(line); await sleep(800)} }
+    async function typeLine(text){let out=''; for(let i=0;i<text.length;i++){out += text[i]; typed.textContent = out; await sleep(16 + Math.random()*24)} typed.textContent += '
+'; }
+
+    // open portal and animate approach
+    let opened = false;
+    begin.addEventListener('click', async ()=>{
+      if(opened) return; opened = true; begin.textContent='Opening…';
+      // open visual portal
+      portal.classList.add('open'); portal.setAttribute('aria-hidden','false');
+      // small camera zoom and slow pulse
+      view.animate([{transform:'scale(1.0)'},{transform:'scale(1.03)'},{transform:'scale(1.0)'}],{duration:1200,fill:'forwards'});
+      // after short delay, start approach
+      await sleep(900);
+      document.querySelector('.stage').classList.add('approach');
+      // accelerate letters while approaching
+      clearInterval(letterTimer); letterTimer = setInterval(spawnLetter,500);
+      // type story
+      await typeLines(story);
+      begin.textContent='Begin';
+    });
+
+    const surprises = [
+      'You smiled like a secret only the ocean knew.',
+      'I learned to read the constellation between your eyes.',
+      'We kept a paper boat for rainy Tuesdays and named it after hope.'
+    ];
+    reveal.addEventListener('click', ()=>{
+      const s = surprises[Math.floor(Math.random()*surprises.length)]; flashLine('"'+s+'"');
+    });
+    reset.addEventListener('click', ()=>{ // reset scene
+      opened=false; begin.textContent='Begin'; typed.textContent='Tap Begin to fold the sky and step in...'; portal.classList.remove('open'); document.querySelector('.stage').classList.remove('approach'); clearInterval(letterTimer); letterTimer = setInterval(spawnLetter,900);
+    });
+
+    function flashLine(text){const f = document.createElement('div'); f.textContent = text; f.style.position='absolute'; f.style.left='50%'; f.style.top='18%'; f.style.transform='translateX(-50%)'; f.style.padding='8px 16px'; f.style.borderRadius='999px'; f.style.zIndex=8; f.style.backdropFilter='blur(6px)'; f.style.border='1px solid rgba(255,255,255,0.05)'; f.style.background='linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))'; document.body.appendChild(f); f.animate([{opacity:0,transform:'translateY(10px) scale(0.98)'},{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(-18px) scale(1.02)'}],{duration:3200}).onfinish=()=>f.remove(); }
+
+    // audio: simple oscillator tone (soft) — user must click to enable
+    let audioCtx, osc, gain;
+    document.getElementById('play').addEventListener('click',()=>{
+      if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); osc = audioCtx.createOscillator(); gain = audioCtx.createGain(); osc.type='sine'; osc.frequency.value = 220; gain.gain.value = 0.0001; osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); document.getElementById('play').textContent='Pause'; gain.gain.exponentialRampToValueAtTime(0.02,audioCtx.currentTime+1);
+      } else { if(audioCtx.state==='suspended') audioCtx.resume(); else { gain.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+1); audioCtx.suspend(); document.getElementById('play').textContent='Play'; audioCtx = null; } }
+    });
+
+    // slow/fast controls
+    document.getElementById('slow').addEventListener('click',()=>{document.querySelectorAll('.island,.person').forEach(n=>n.style.animationDuration='10s')});
+    document.getElementById('fast').addEventListener('click',()=>{document.querySelectorAll('.island,.person').forEach(n=>n.style.animationDuration='6s')});
+
+    // small accessibility: Enter triggers Begin
+    window.addEventListener('keydown',e=>{ if(e.key==='Enter') begin.click() });
+
+  </script>
+</body>
+</html>
